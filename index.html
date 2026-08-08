@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIZZLE SECURITY | Cosmic Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --accent-green: #10b981;
+      --accent-cyan: #06b6d4;
+      --accent-purple: #8b5cf6;
+      --glass-bg: rgba(15, 23, 42, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      cursor: none; /* Hide default cursor for custom space cursor */
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Background Canvas */
+    #space-bg, #cursor-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+
+    #space-bg { z-index: 1; }
+    #cursor-canvas { z-index: 9999; }
+
+    /* Space Preloader */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #02040a;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.8s ease, visibility 0.8s;
+    }
+
+    .loader-content {
+      text-align: center;
+      position: relative;
+    }
+
+    .planet-ring {
+      width: 120px;
+      height: 120px;
+      border: 3px solid transparent;
+      border-top-color: var(--accent-cyan);
+      border-right-color: var(--accent-purple);
+      border-radius: 50%;
+      animation: spin 1.2s linear infinite;
+      margin: 0 auto 20px;
+      filter: drop-shadow(0 0 15px var(--accent-cyan));
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem;
+      letter-spacing: 4px;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .progress-bar-container {
+      width: 260px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 15px auto 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+      box-shadow: 0 0 10px var(--accent-cyan);
+      transition: width 0.05s linear;
+    }
+
+    /* Main Content Container */
+    .portal-container {
+      position: relative;
+      z-index: 10;
+      width: 90%;
+      max-width: 900px;
+      padding: 40px 30px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.95) translateY(20px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .portal-container.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .header-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--accent-cyan);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      margin-bottom: 15px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #ffffff 0%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      text-shadow: 0 0 30px rgba(6, 182, 212, 0.2);
+    }
+
+    p.subtitle {
+      color: #94a3b8;
+      font-size: 1rem;
+      margin-bottom: 40px;
+      letter-spacing: 1px;
+    }
+
+    /* Dashboard Cards Grid */
+    .dashboards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+
+    .dash-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 30px 20px;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .dash-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      z-index: 0;
+    }
+
+    .dash-card.green::before {
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
+    }
+
+    .dash-card.aero::before {
+      background: radial-gradient(circle at center, rgba(6, 182, 212, 0.15) 0%, transparent 70%);
+    }
+
+    .dash-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .dash-card:hover::before {
+      opacity: 1;
+    }
+
+    .card-icon {
+      font-size: 2rem;
+      margin-bottom: 15px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Cosmic Buttons */
+    .btn {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #022c22;
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-green:hover {
+      box-shadow: 0 6px 30px rgba(16, 185, 129, 0.6);
+      transform: scale(1.02);
+    }
+
+    .btn-aero {
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+      color: #082f49;
+      box-shadow: 0 4px 20px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-aero:hover {
+      box-shadow: 0 6px 30px rgba(6, 182, 212, 0.6);
+      transform: scale(1.02);
+    }
+
+    /* Footer Credits */
+    footer {
+      position: relative;
+      z-index: 10;
+      margin-top: 25px;
+      font-size: 0.85rem;
+      color: #64748b;
+      letter-spacing: 1px;
+    }
+
+    footer span {
+      color: var(--accent-cyan);
+      font-weight: 600;
+      text-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+    }
+
+    /* Security Passcode Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.8);
+      backdrop-filter: blur(15px);
+      z-index: 2000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-box {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 35px 30px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1);
+    }
+
+    .modal-box h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+      color: #f1f5f9;
+      letter-spacing: 1px;
+    }
+
+    .modal-box p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+
+    .pass-input {
+      width: 100%;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 4px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 15px;
+      transition: border-color 0.3s;
+    }
+
+    .pass-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-modal {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .btn-submit {
+      background: var(--accent-cyan);
+      color: #042f2e;
+    }
+
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+    }
+
+    .error-msg {
+      color: #ef4444;
+      font-size: 0.8rem;
+      margin-top: 10px;
+      display: none;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Shake Animation for Wrong Passcode */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-10px); }
+      40%, 80% { transform: translateX(10px); }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+
+    /* Teleportation Overlay Screen */
+    .teleport-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 10, 0.92);
+      backdrop-filter: blur(25px);
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+
+    .teleport-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .portal-ring-glow {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      border: 2px dashed var(--accent-cyan);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: portalPulse 2s ease-in-out infinite, spin 8s linear infinite;
+      box-shadow: 0 0 50px rgba(6, 182, 212, 0.4), inset 0 0 30px rgba(16, 185, 129, 0.3);
+      margin-bottom: 30px;
+    }
+
+    @keyframes portalPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.1) rotate(180deg); }
+    }
+
+    .teleport-counter {
+      position: absolute;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 4rem;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 20px var(--accent-cyan), 0 0 40px var(--accent-green);
+    }
+
+    .teleport-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: 3px;
+      color: #f1f5f9;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .teleport-subtitle {
+      color: var(--accent-cyan);
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      animation: pulseText 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Space Canvas -->
+  <canvas id="space-bg"></canvas>
+  
+  <!-- Interactive Cosmic Cursor Canvas -->
+  <canvas id="cursor-canvas"></canvas>
+
+  <!-- Preloader Screen (5-Second Duration) -->
+  <div id="loader">
+    <div class="loader-content">
+      <div class="planet-ring"></div>
+      <div class="loader-title">SIZZLE SECURITY INITIALIZING</div>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Portal Hub -->
+  <main class="portal-container" id="main-portal">
+    <div class="header-badge">SECURE SYSTEM GATEWAY</div>
+    <h1>SIZZLE SECURITY</h1>
+    <p class="subtitle">Select your authorized dashboard terminal</p>
+
+    <div class="dashboards-grid">
+      <!-- Card 1: Green Watch -->
+      <div class="dash-card green">
+        <div class="card-icon">🛸</div>
+        <div class="card-title">GREEN WATCH</div>
+        <button class="btn btn-green" onclick="openSecurityModal('https://playful-chimera-09d5ac.netlify.app/')">
+          LAUNCH DASHBOARD
+        </button>
+      </div>
+
+      <!-- Card 2: Aero Sense -->
+      <div class="dash-card aero">
+        <div class="card-icon">🚀</div>
+        <div class="card-title">AERO SENSE</div>
+        <button class="btn btn-aero" onclick="openSecurityModal('#')">
+          LAUNCH DASHBOARD
+        </button>
+      </div>
+    </div>
+
+    <footer>
+      Created by <span>Arnav Jalwekar</span>
+    </footer>
+  </main>
+
+  <!-- Security Passcode Modal -->
+  <div class="modal-overlay" id="security-modal">
+    <div class="modal-box" id="modal-box">
+      <h2>SIZZLE SECURITY CLEARANCE</h2>
+      <p>Enter authorization passcode to proceed</p>
+      <input type="password" id="passcode-input" class="pass-input" placeholder="••••••••" maxlength="12" />
+      <div class="error-msg" id="error-msg">ACCESS DENIED: Invalid Passcode</div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-cancel" onclick="closeSecurityModal()">CANCEL</button>
+        <button class="btn-modal btn-submit" onclick="verifyPasscode()">ACCESS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teleportation Screen Overlay -->
+  <div class="teleport-overlay" id="teleport-screen">
+    <div class="portal-ring-glow">
+      <div class="teleport-counter" id="teleport-timer">5</div>
+    </div>
+    <div class="teleport-title">SIZZLE SECURITY: ACCESS GRANTED</div>
+    <div class="teleport-subtitle">Teleporting to dashboard in <span id="text-timer">5</span> seconds...</div>
+  </div>
+
+  <script>
+    /* ===================================================
+       1. 5-SECOND PRELOADER LOGIC
+       =================================================== */
+    const progressBar = document.getElementById('progress');
+    const loader = document.getElementById('loader');
+    const mainPortal = document.getElementById('main-portal');
+
+    const TOTAL_LOAD_TIME = 5000; // Exactly 5 seconds (5000 ms)
+    const startTime = Date.now();
+
+    const loadInterval = setInterval(() => {
+      const elapsedTime = Date.now() - startTime;
+      let progress = Math.min(100, Math.floor((elapsedTime / TOTAL_LOAD_TIME) * 100));
+      
+      progressBar.style.width = progress + '%';
+
+      if (elapsedTime >= TOTAL_LOAD_TIME) {
+        clearInterval(loadInterval);
+        setTimeout(() => {
+          loader.style.opacity = '0';
+          loader.style.visibility = 'hidden';
+          mainPortal.classList.add('visible');
+        }, 300);
+      }
+    }, 30);
+
+    /* ===================================================
+       2. PASSCODE & TELEPORTATION LOGIC
+       =================================================== */
+    const PASSCODE = "16082012";
+    let pendingTargetUrl = "";
+
+    const modal = document.getElementById('security-modal');
+    const modalBox = document.getElementById('modal-box');
+    const passcodeInput = document.getElementById('passcode-input');
+    const errorMsg = document.getElementById('error-msg');
+
+    const teleportOverlay = document.getElementById('teleport-screen');
+    const teleportTimer = document.getElementById('teleport-timer');
+    const textTimer = document.getElementById('text-timer');
+
+    function openSecurityModal(targetUrl) {
+      if (targetUrl === '#' || !targetUrl) {
+        alert("Aero Sense Link not configured yet! Please update the URL in the code.");
+        return;
+      }
+      pendingTargetUrl = targetUrl;
+      passcodeInput.value = "";
+      errorMsg.style.display = "none";
+      modal.classList.add('active');
+      setTimeout(() => passcodeInput.focus(), 100);
+    }
+
+    function closeSecurityModal() {
+      modal.classList.remove('active');
+      pendingTargetUrl = "";
+    }
+
+    function verifyPasscode() {
+      if (passcodeInput.value === PASSCODE) {
+        errorMsg.style.display = "none";
+        modalBox.style.borderColor = "#10b981";
+        
+        setTimeout(() => {
+          modal.classList.remove('active');
+          startTeleportationSequence();
+        }, 300);
+
+      } else {
+        errorMsg.style.display = "block";
+        modalBox.classList.remove('shake');
+        void modalBox.offsetWidth; // Trigger reflow
+        modalBox.classList.add('shake');
+        passcodeInput.value = "";
+        passcodeInput.focus();
+      }
+    }
+
+    function startTeleportationSequence() {
+      teleportOverlay.classList.add('active');
+      isWarping = true;
+
+      let countdown = 5;
+      teleportTimer.textContent = countdown;
+      textTimer.textContent = countdown;
+
+      const timerInterval = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          teleportTimer.textContent = countdown;
+          textTimer.textContent = countdown;
+        } else {
+          teleportTimer.textContent = "0";
+          textTimer.textContent = "0";
+          clearInterval(timerInterval);
+          window.location.href = pendingTargetUrl;
+        }
+      }, 1000);
+    }
+
+    passcodeInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') verifyPasscode();
+    });
+
+    /* ===================================================
+       3. 60FPS STARFIELD CANVAS WITH HYPERDRIVE WARP EFFECT
+       =================================================== */
+    const spaceCanvas = document.getElementById('space-bg');
+    const ctxSpace = spaceCanvas.getContext('2d');
+    let stars = [];
+    let isWarping = false;
+
+    function resizeSpaceCanvas() {
+      spaceCanvas.width = window.innerWidth;
+      spaceCanvas.height = window.innerHeight;
+      initStars();
+    }
+
+    function initStars() {
+      stars = [];
+      const numStars = Math.floor((spaceCanvas.width * spaceCanvas.height) / 3000);
+
+      for (let i = 0; i < numStars; i++) {
+        stars.push({
+          x: Math.random() * spaceCanvas.width,
+          y: Math.random() * spaceCanvas.height,
+          radius: Math.random() * 1.5,
+          alpha: Math.random(),
+          speed: Math.random() * 0.02 + 0.005,
+          vx: (Math.random() - 0.5) * 2,
+          vy: (Math.random() - 0.5) * 2
+        });
+      }
+    }
+
+    function drawSpace() {
+      ctxSpace.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+      
+      let bgGradient = ctxSpace.createRadialGradient(
+        spaceCanvas.width / 2, spaceCanvas.height / 2, 100,
+        spaceCanvas.width / 2, spaceCanvas.height / 2, Math.max(spaceCanvas.width, spaceCanvas.height)
+      );
+      bgGradient.addColorStop(0, isWarping ? '#0f172a' : '#0a0f24');
+      bgGradient.addColorStop(1, '#02040a');
+      ctxSpace.fillStyle = bgGradient;
+      ctxSpace.fillRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+
+      const centerX = spaceCanvas.width / 2;
+      const centerY = spaceCanvas.height / 2;
+
+      for (let star of stars) {
+        if (!isWarping) {
+          star.alpha += star.speed;
+          if (star.alpha > 1 || star.alpha < 0) star.speed = -star.speed;
+
+          ctxSpace.beginPath();
+          ctxSpace.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          ctxSpace.fillStyle = `rgba(255, 255, 255, ${Math.abs(star.alpha)})`;
+          ctxSpace.fill();
+        } else {
+          let dx = star.x - centerX;
+          let dy = star.y - centerY;
+          let dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+          star.x += (dx / dist) * 25;
+          star.y += (dy / dist) * 25;
+
+          ctxSpace.beginPath();
+          ctxSpace.moveTo(star.x, star.y);
+          ctxSpace.lineTo(star.x - (dx / dist) * 35, star.y - (dy / dist) * 35);
+          ctxSpace.strokeStyle = 'rgba(6, 182, 212, 0.8)';
+          ctxSpace.lineWidth = star.radius * 2;
+          ctxSpace.stroke();
+
+          if (star.x < 0 || star.x > spaceCanvas.width || star.y < 0 || star.y > spaceCanvas.height) {
+            star.x = centerX + (Math.random() - 0.5) * 50;
+            star.y = centerY + (Math.random() - 0.5) * 50;
+          }
+        }
+      }
+
+      requestAnimationFrame(drawSpace);
+    }
+
+    window.addEventListener('resize', resizeSpaceCanvas);
+    resizeSpaceCanvas();
+    drawSpace();
+
+    /* ===================================================
+       4. COSMIC CURSOR TRAIL EFFECT
+       =================================================== */
+    const cursorCanvas = document.getElementById('cursor-canvas');
+    const ctxCursor = cursorCanvas.getContext('2d');
+    let particles = [];
+    let mouse = { x: -100, y: -100 };
+
+    function resizeCursorCanvas() {
+      cursorCanvas.width = window.innerWidth;
+      cursorCanvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+
+      for (let i = 0; i < 2; i++) {
+        particles.push({
+          x: mouse.x,
+          y: mouse.y,
+          size: Math.random() * 4 + 1,
+          color: Math.random() > 0.5 ? '#06b6d4' : '#10b981',
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
+          life: 1
+        });
+      }
+    });
+
+    function drawCursor() {
+      ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+
+      ctxCursor.beginPath();
+      ctxCursor.arc(mouse.x, mouse.y, 6, 0, Math.PI * 2);
+      ctxCursor.fillStyle = '#67e8f9';
+      ctxCursor.shadowColor = '#06b6d4';
+      ctxCursor.shadowBlur = 12;
+      ctxCursor.fill();
+      ctxCursor.shadowBlur = 0;
+
+      for (let i = 0; i < particles.length; i++) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.025;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          i--;
+          continue;
+        }
+
+        ctxCursor.beginPath();
+        ctxCursor.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctxCursor.fillStyle = p.color;
+        ctxCursor.globalAlpha = p.life;
+        ctxCursor.fill();
+        ctxCursor.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(drawCursor);
+    }
+
+    window.addEventListener('resize', resizeCursorCanvas);
+    resizeCursorCanvas();
+    drawCursor();
+  </script>
+</body>
+</html>
